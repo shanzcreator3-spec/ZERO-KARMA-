@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ZERO KARMA STORE</title>
+
+<style>
+
+body{
+font-family:Segoe UI;
+background:#0f172a;
+color:white;
+margin:0;
+}
+
+header{
+background:#020617;
+padding:15px;
+font-size:22px;
+font-weight:bold;
+text-align:center;
+border-bottom:2px solid #ef4444;
+}
+
+.container{
+display:flex;
+}
+
+.sidebar{
+width:220px;
+background:#020617;
+height:100vh;
+padding:10px;
+}
+
+.sidebar button{
+width:100%;
+padding:12px;
+margin-top:8px;
+background:#1e293b;
+border:none;
+color:white;
+cursor:pointer;
+}
+
+.sidebar button:hover{
+background:#ef4444;
+}
+
+.main{
+flex:1;
+padding:20px;
+}
+
+.card{
+background:#1e293b;
+padding:15px;
+border-radius:10px;
+margin-bottom:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.card input{
+width:60px;
+padding:5px;
+}
+
+.card button{
+background:#ef4444;
+border:none;
+padding:8px 15px;
+color:white;
+cursor:pointer;
+}
+
+.cart{
+background:#020617;
+padding:15px;
+margin-top:20px;
+border-radius:10px;
+}
+
+input,select{
+padding:8px;
+margin-bottom:10px;
+}
+
+.historyBox{
+margin-bottom:15px;
+}
+
+.editBtn{
+background:orange;
+color:white;
+border:none;
+padding:6px 12px;
+cursor:pointer;
+margin-right:5px;
+}
+
+.deleteBtn{
+background:red;
+color:white;
+border:none;
+padding:6px 12px;
+cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+ZERO KARMA BM
+</header>
+
+<div class="container">
+
+<div class="sidebar">
+<button onclick="showPage('store')">Weapon Store</button>
+<button onclick="showPage('cart')">Cart</button>
+<button onclick="showPage('history')">Purchase History</button>
+</div>
+
+<div class="main">
+
+<!-- STORE -->
+<div id="store">
+
+<h2>Weapon Shop</h2>
+
+<div class="card">
+<div>
+<h3>Thomson</h3>
+<p>850.000</p>
+</div>
+<input type="number" id="qtyThomson" value="1" min="1">
+<button onclick="buyItem('Thomson',850.000,'qtyThomson')">Add</button>
+</div>
+
+<div class="card">
+<div>
+<h3>PPSH41</h3>
+<p>750.000</p>
+</div>
+<input type="number" id="qtyPPSH41" value="1" min="1">
+<button onclick="buyItem('PPSH41',750.000,'qtyPPSH41')">Add</button>
+</div>
+
+<div class="card">
+<div>
+<h3>DE</h3>
+<p>500.000</p>
+</div>
+<input type="number" id="qtyDE" value="1" min="1">
+<button onclick="buyItem('DE',500.000,'qtyDE')">Add</button>
+</div>
+
+<div class="card">
+<div>
+<h3>Kevlar</h3>
+<p>150.000</p>
+</div>
+<input type="number" id="qtyKevlar" value="1" min="1">
+<button onclick="buyItem('Kevlar',150.000,'qtyKevlar')">Add</button>
+</div>
+
+</div>
+
+<!-- CART -->
+<div id="cart" style="display:none;">
+
+<h2>Your Cart</h2>
+
+<input type="text" id="buyerName" placeholder="Nama Pembeli">
+
+<br>
+
+<select id="paymentStatus">
+<option value="Belum Dibayar">Belum Dibayar</option>
+<option value="Sudah Dibayar">Sudah Dibayar</option>
+</select>
+
+<div class="cart" id="cartItems"></div>
+
+<h3 id="total"></h3>
+
+<button onclick="checkout()">Checkout</button>
+
+</div>
+
+<!-- HISTORY -->
+<div id="history" style="display:none;">
+
+<h2>Purchase History</h2>
+
+<div class="cart" id="historyList"></div>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+let cart=[]
+let total=0
+
+let history = JSON.parse(localStorage.getItem("rp_purchase")) || []
+
+function buyItem(name,price,qtyId){
+
+let qty = document.getElementById(qtyId).value
+qty=parseInt(qty)
+
+cart.push({name,price,qty})
+
+total += price*qty
+
+updateCart()
+
+}
+
+function updateCart(){
+
+let box=document.getElementById("cartItems")
+
+box.innerHTML=""
+
+cart.forEach(i=>{
+
+box.innerHTML += `<p>${i.name} x${i.qty} - $${i.price*i.qty}</p>`
+
+})
+
+document.getElementById("total").innerText="Total: $"+total
+
+}
+
+function checkout(){
+
+let buyer=document.getElementById("buyerName").value
+let status=document.getElementById("paymentStatus").value
+
+if(buyer==""){
+alert("Masukkan nama pembeli")
+return
+}
+
+if(cart.length==0){
+alert("Cart kosong")
+return
+}
+
+let purchase={
+buyer:buyer,
+status:status,
+date:new Date().toLocaleString(),
+items:cart,
+total:total
+}
+
+history.push(purchase)
+
+localStorage.setItem("rp_purchase",JSON.stringify(history))
+
+cart=[]
+total=0
+
+document.getElementById("buyerName").value=""
+
+updateCart()
+loadHistory()
+
+alert("Transaksi berhasil disimpan")
+
+}
+
+/* HAPUS HISTORY */
+
+function deleteHistory(index){
+
+history.splice(index,1)
+
+localStorage.setItem("rp_purchase",JSON.stringify(history))
+
+loadHistory()
+
+}
+
+/* EDIT HISTORY */
+
+function editHistory(index){
+
+let newBuyer = prompt("Edit nama pembeli:", history[index].buyer)
+let newStatus = prompt("Edit status pembayaran:", history[index].status)
+
+if(newBuyer!=null && newBuyer!=""){
+history[index].buyer = newBuyer
+}
+
+if(newStatus!=null && newStatus!=""){
+history[index].status = newStatus
+}
+
+localStorage.setItem("rp_purchase",JSON.stringify(history))
+
+loadHistory()
+
+}
+
+/* LOAD HISTORY */
+
+function loadHistory(){
+
+let box=document.getElementById("historyList")
+
+box.innerHTML=""
+
+history.forEach((p,index)=>{
+
+box.innerHTML += `
+
+<div class="historyBox">
+
+<p>
+<b>Pembeli:</b> ${p.buyer}<br>
+<b>Status:</b> ${p.status}<br>
+<b>Tanggal:</b> ${p.date}<br>
+<b>Item:</b> ${p.items.map(i=> i.name+" x"+i.qty).join(", ")}<br>
+<b>Total:</b> $${p.total}
+</p>
+
+<button class="editBtn" onclick="editHistory(${index})">Edit</button>
+<button class="deleteBtn" onclick="deleteHistory(${index})">Hapus</button>
+
+</div>
+
+<hr>
+
+`
+
+})
+
+}
+
+function showPage(page){
+
+document.getElementById("store").style.display="none"
+document.getElementById("cart").style.display="none"
+document.getElementById("history").style.display="none"
+
+document.getElementById(page).style.display="block"
+
+}
+
+loadHistory()
+
+</script>
+
+</body>
+</html>
